@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p2MfIanBafDIWNUkfo8iJSldDbSIDDBUUQh6uUt6CCs=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cVq/UU0vZat/+nsqzoC31fI/sQsD++Ebd+rilLQhA9c=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
   <!-- URL /exec projek "JPM Borang Awam". Tukar baris ini sahaja jika URL berubah. -->
   <meta name="borang-api" content="https://script.google.com/macros/s/AKfycbyZnzBhV8A7aLm5PQbEdfagiO1tefhZv9xHKfaUWyHwo3fmR8RZpLeNclHUHorpS6ue-A/exec">
   <title>IKRAM — Borang Awam</title>
@@ -515,7 +515,7 @@
     var p = {};
     try {
       var q = new URLSearchParams(window.location.search);
-      ['t', 'k', 's', 'p'].forEach(function (n) { if (q.has(n)) p[n] = q.get(n); });
+      ['t', 'k', 's', 'p', 'n'].forEach(function (n) { if (q.has(n)) p[n] = q.get(n); });
     } catch (e) { /* abaikan */ }
     cb(p);
   }
@@ -2065,12 +2065,38 @@
   // Mula
   // -------------------------------------------------------------------------
 
+  /**
+   * v1.16.0: pautan dalam emel siaran → rekod klik di pelayan → bawa ke URL sasaran.
+   * URL HANYA daripada pelayan (EMEL_SIARAN.pautan[n]); parameter lain dalam alamat tidak dibaca.
+   */
+  function mulaKlik(n) {
+    setSubjudul('Pertubuhan IKRAM Malaysia');
+    papar(h('section', { 'class': 'kad tengah' }, [
+      h('p', { 'class': 'redup', text: 'Membuka pautan…' })
+    ]));
+    var tamat = function () {
+      setSubjudul('Borang Awam');
+      papar(h('section', { 'class': 'kad tengah' }, [
+        ikon('amaran', 'ralat'),
+        h('h1', { text: 'Pautan tidak dapat dibuka' }),
+        h('p', { 'class': 'redup', text: 'Pautan tidak sah atau telah tamat.' })
+      ]));
+    };
+    if (!/^[0-9a-f]{32}$/i.test(S.s) || !/^\d{1,3}$/.test(n)) return tamat();
+    panggil('apiKlik', { s: S.s, n: n }).then(function (res) {
+      var url = res && res.status === 'ok' && res.data ? String(res.data.url || '') : '';
+      if (!/^https:\/\/[^\s"'<>\\]+$/.test(url)) return tamat();
+      try { window.location.replace(url); } catch (e) { tamat(); }
+    });
+  }
+
   function mula() {
     bacaParameter(function (p) {
       S.t = String(p.t || '').toLowerCase();
       S.k = String(p.k || '');
       S.s = String(p.s || '');
       S.p = String(p.p || '');   // v1.12.0: token pautan peribadi (memori sahaja)
+      if (S.t === 'klik') return mulaKlik(String(p.n || ''));   // v1.16.0
       if (['daftar', 'pradaftar', 'checkin', 'maklumbalas', 'hadir'].indexOf(S.t) === -1) return skrinRalat();
 
       panggil('apiMula', { t: S.t, k: S.k, s: S.s, p: S.p }).then(function (res) {
