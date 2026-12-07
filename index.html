@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jyLSk6RDXWM2bUW9pi63BYjd/QKDFbURbaltTvB+amA=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KiALfnu8sRqN7uOlzAf5yODUJOCsOwPqH+6YoVreIu8=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
   <!-- URL /exec projek "JPM Borang Awam". Tukar baris ini sahaja jika URL berubah. -->
   <meta name="borang-api" content="https://script.google.com/macros/s/AKfycbyZnzBhV8A7aLm5PQbEdfagiO1tefhZv9xHKfaUWyHwo3fmR8RZpLeNclHUHorpS6ue-A/exec">
   <title>IKRAM — Borang Awam</title>
@@ -2122,27 +2122,11 @@
     var kotak = kotakRalat();
     var form = h('form', { attrs: { novalidate: true } });
 
-    form.appendChild(h('p', { 'class': 'notis-pm', text: 'Tulis apa yang anda lihat sendiri. PIC program akan menyemak setiap dapatan. Nama anda dipaparkan kepada PIC program sahaja.' }));
-
-    var inNama = h('input', { attrs: { type: 'text', id: 'pm_nama', maxlength: String(had.nama || 100), autocomplete: 'name' } });
-    var wNama = medan('Nama', inNama, { wajib: true, mesej: 'Sila isi nama anda.' });
-    // v1.17.1: boleh pilih lebih daripada satu peranan
-    var senaraiPeranan = h('div', { 'class': 'senarai-pil', attrs: { role: 'group', 'aria-labelledby': 'pm_peranan_lbl' } });
-    (pil.peranan || []).forEach(function (p) {
-      var cb = h('input', { attrs: { type: 'checkbox', name: 'pm_peranan', value: p.kod } });
-      cb.addEventListener('change', function () { if (perananDipilih().length) tandaSalah(wPeranan, false); });
-      senaraiPeranan.appendChild(h('label', { 'class': 'baris-pil' }, [cb, h('span', { text: p.label })]));
-    });
-    function perananDipilih() {
-      return Array.prototype.map.call(senaraiPeranan.querySelectorAll('input[name="pm_peranan"]:checked'), function (x) { return x.value; });
-    }
-    var wPeranan = h('div', { 'class': 'medan' }, [
-      h('div', { 'class': 'tajuk-medan', attrs: { id: 'pm_peranan_lbl' } }, ['Peranan AJK', h('span', { 'class': 'wajib', text: '*', attrs: { 'aria-hidden': 'true' } })]),
-      h('div', { 'class': 'bantuan', text: 'Boleh pilih lebih daripada satu.' }),
-      senaraiPeranan,
-      h('div', { 'class': 'mesej-medan', text: 'Sila pilih sekurang-kurangnya satu peranan.' })
-    ]);
-    inNama.addEventListener('input', function () { if (inNama.value.trim()) tandaSalah(wNama, false); });
+    // v1.17.2: borang tanpa nama — tiada medan Nama / Peranan AJK
+    form.appendChild(h('p', { 'class': 'notis-pm' }, [
+      'Borang ini ', h('strong', { text: 'tanpa nama' }), '. Tulis apa yang anda lihat sendiri. Elakkan menulis nama individu; ',
+      'tulis fakta dan peranan, contohnya \u2018kaunter pendaftaran\u2019, bukan nama orang. PIC program akan menyemak setiap dapatan.'
+    ]));
 
     var taBaik = kotakTeks('pm_baik', had.baik || 1000, 3);
     var wBaik = medan('Apa yang berjalan baik', taBaik, { pilihan: true });
@@ -2162,14 +2146,15 @@
       var taBerlaku = kotakTeks(id + '_berlaku', had.berlaku || 1000, 3);
       var wBerlaku = medan('Apa yang berlaku?', taBerlaku, { wajib: true, bantuan: 'Fakta yang dilihat: bila, di mana, berapa ramai terkesan.', mesej: 'Sila terangkan apa yang berlaku.' });
       wBerlaku.insertBefore(taBerlaku._kira, taBerlaku.nextSibling);
-      var seg = h('div', { 'class': 'segmen segmen-kecil', attrs: { role: 'radiogroup', 'aria-labelledby': id + '_kesan_lbl' } });
+      var seg = h('div', { 'class': 'segmen segmen-kecil', attrs: { role: 'radiogroup', 'aria-labelledby': id + '_kesan_lbl', 'aria-describedby': id + '_kesan_bantu' } });
       (pil.kesan || []).forEach(function (k) {
         var r = h('input', { attrs: { type: 'radio', name: id + '_kesan', value: k.kod } });
         r.addEventListener('change', function () { tandaSalah(wKesan, false); });
         seg.appendChild(h('label', { 'class': 'pil' }, [r, h('span', { text: k.label })]));
       });
       var wKesan = h('div', { 'class': 'medan' }, [
-        h('div', { 'class': 'tajuk-medan', attrs: { id: id + '_kesan_lbl' } }, ['Kesan kepada program', h('span', { 'class': 'wajib', text: '*', attrs: { 'aria-hidden': 'true' } })]),
+        h('div', { 'class': 'tajuk-medan', attrs: { id: id + '_kesan_lbl' } }, ['Kesan buruk kepada program', h('span', { 'class': 'wajib', text: '*', attrs: { 'aria-hidden': 'true' } })]),
+        h('div', { 'class': 'bantuan', attrs: { id: id + '_kesan_bantu' }, text: 'Sejauh mana perkara ini menjejaskan program atau peserta.' }),
         seg, h('div', { 'class': 'mesej-medan', text: 'Sila pilih kesan.' })
       ]);
       var taPunca = kotakTeks(id + '_punca', had.punca || 1000, 3);
@@ -2233,16 +2218,12 @@
     ]);
 
     var btn = butang('Hantar postmortem', { type: 'submit' });
-    [wNama, wPeranan, wBaik, wDapatan, perangkap(), kotak, btn].forEach(function (x) { form.appendChild(x); });
+    [wBaik, wDapatan, perangkap(), kotak, btn].forEach(function (x) { form.appendChild(x); });
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       sorokRalat(kotak);
       var pertama = null;
-      var nama = inNama.value.replace(/\s+/g, ' ').trim();
-      tandaSalah(wNama, !nama); if (!nama) pertama = pertama || wNama;
-      var peranan = perananDipilih();
-      tandaSalah(wPeranan, !peranan.length); if (!peranan.length) pertama = pertama || wPeranan;
       var dapatan = [];
       Array.prototype.forEach.call(senarai.children, function (kad) {
         var d = kad._ambil();
@@ -2266,7 +2247,7 @@
         return;
       }
       sibuk(btn, true);
-      panggil('apiPostmortemHantar', { k: S.k, pelayar: PELAYAR_PM, nama: nama, peranan_ajk: peranan,
+      panggil('apiPostmortemHantar', { k: S.k, pelayar: PELAYAR_PM,
         baik: baik, dapatan: dapatan, laman: nilaiPerangkap() }).then(function (res) {
         sibuk(btn, false);
         if (res.status !== 'ok') {
