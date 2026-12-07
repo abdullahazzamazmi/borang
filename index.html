@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-loek6vQrveFFeqzRIAkCrhNYkqFrxLFB3kdxmy1EvlQ=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jyLSk6RDXWM2bUW9pi63BYjd/QKDFbURbaltTvB+amA=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
   <!-- URL /exec projek "JPM Borang Awam". Tukar baris ini sahaja jika URL berubah. -->
   <meta name="borang-api" content="https://script.google.com/macros/s/AKfycbyZnzBhV8A7aLm5PQbEdfagiO1tefhZv9xHKfaUWyHwo3fmR8RZpLeNclHUHorpS6ue-A/exec">
   <title>IKRAM — Borang Awam</title>
@@ -2126,10 +2126,23 @@
 
     var inNama = h('input', { attrs: { type: 'text', id: 'pm_nama', maxlength: String(had.nama || 100), autocomplete: 'name' } });
     var wNama = medan('Nama', inNama, { wajib: true, mesej: 'Sila isi nama anda.' });
-    var selPeranan = pilihanSelect('pm_peranan', pil.peranan || []);
-    var wPeranan = medan('Peranan AJK', selPeranan, { wajib: true, mesej: 'Sila pilih peranan anda.' });
+    // v1.17.1: boleh pilih lebih daripada satu peranan
+    var senaraiPeranan = h('div', { 'class': 'senarai-pil', attrs: { role: 'group', 'aria-labelledby': 'pm_peranan_lbl' } });
+    (pil.peranan || []).forEach(function (p) {
+      var cb = h('input', { attrs: { type: 'checkbox', name: 'pm_peranan', value: p.kod } });
+      cb.addEventListener('change', function () { if (perananDipilih().length) tandaSalah(wPeranan, false); });
+      senaraiPeranan.appendChild(h('label', { 'class': 'baris-pil' }, [cb, h('span', { text: p.label })]));
+    });
+    function perananDipilih() {
+      return Array.prototype.map.call(senaraiPeranan.querySelectorAll('input[name="pm_peranan"]:checked'), function (x) { return x.value; });
+    }
+    var wPeranan = h('div', { 'class': 'medan' }, [
+      h('div', { 'class': 'tajuk-medan', attrs: { id: 'pm_peranan_lbl' } }, ['Peranan AJK', h('span', { 'class': 'wajib', text: '*', attrs: { 'aria-hidden': 'true' } })]),
+      h('div', { 'class': 'bantuan', text: 'Boleh pilih lebih daripada satu.' }),
+      senaraiPeranan,
+      h('div', { 'class': 'mesej-medan', text: 'Sila pilih sekurang-kurangnya satu peranan.' })
+    ]);
     inNama.addEventListener('input', function () { if (inNama.value.trim()) tandaSalah(wNama, false); });
-    selPeranan.addEventListener('change', function () { if (selPeranan.value) tandaSalah(wPeranan, false); });
 
     var taBaik = kotakTeks('pm_baik', had.baik || 1000, 3);
     var wBaik = medan('Apa yang berjalan baik', taBaik, { pilihan: true });
@@ -2228,7 +2241,8 @@
       var pertama = null;
       var nama = inNama.value.replace(/\s+/g, ' ').trim();
       tandaSalah(wNama, !nama); if (!nama) pertama = pertama || wNama;
-      tandaSalah(wPeranan, !selPeranan.value); if (!selPeranan.value) pertama = pertama || wPeranan;
+      var peranan = perananDipilih();
+      tandaSalah(wPeranan, !peranan.length); if (!peranan.length) pertama = pertama || wPeranan;
       var dapatan = [];
       Array.prototype.forEach.call(senarai.children, function (kad) {
         var d = kad._ambil();
@@ -2252,7 +2266,7 @@
         return;
       }
       sibuk(btn, true);
-      panggil('apiPostmortemHantar', { k: S.k, pelayar: PELAYAR_PM, nama: nama, peranan_ajk: selPeranan.value,
+      panggil('apiPostmortemHantar', { k: S.k, pelayar: PELAYAR_PM, nama: nama, peranan_ajk: peranan,
         baik: baik, dapatan: dapatan, laman: nilaiPerangkap() }).then(function (res) {
         sibuk(btn, false);
         if (res.status !== 'ok') {
