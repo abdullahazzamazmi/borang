@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cVq/UU0vZat/+nsqzoC31fI/sQsD++Ebd+rilLQhA9c=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-loek6vQrveFFeqzRIAkCrhNYkqFrxLFB3kdxmy1EvlQ=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
   <!-- URL /exec projek "JPM Borang Awam". Tukar baris ini sahaja jika URL berubah. -->
   <meta name="borang-api" content="https://script.google.com/macros/s/AKfycbyZnzBhV8A7aLm5PQbEdfagiO1tefhZv9xHKfaUWyHwo3fmR8RZpLeNclHUHorpS6ue-A/exec">
   <title>IKRAM — Borang Awam</title>
@@ -280,6 +280,14 @@
 
   .btn-tambah { border-style: dashed; margin-top: 10px; min-height: 50px; font-size: 16px; }
   .btn-tambah[disabled] { opacity: .45; cursor: not-allowed; }
+
+  /* Postmortem AJK (v1.17.0) */
+  .notis-pm { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--utama-lembut); color: var(--aksen-teks); font-size: 15px; font-weight: 600; }
+  .baris-dapatan { padding: 12px 14px 14px; }
+  .baris-dapatan .medan { margin-top: 12px; }
+  .baris-dapatan .baris-anak-kepala { margin-bottom: 0; }
+  .baris-dapatan .medan.salah .mesej-medan { display: block; }
+  .aksi-pm { margin-top: 18px; }
   .tanda-tambah { font-size: 22px; line-height: 1; font-weight: 700; }
   .nota-had { color: var(--aksen-teks); font-weight: 600; }
   @media (prefers-reduced-motion: reduce) { .figura.muncul svg { animation: none; } }
@@ -2065,6 +2073,209 @@
   // Mula
   // -------------------------------------------------------------------------
 
+  // -------------------------------------------------------------------------
+  // G) Postmortem AJK (v1.17.0): ?t=postmortem&k=<token>
+  //    Borang menghantar sahaja; tiada input orang lain dipaparkan. Pelayan mengesahkan semua.
+  // -------------------------------------------------------------------------
+
+  var PELAYAR_PM = (function () {
+    // ID rawak bagi had kadar "pelayar yang sama" — memori sahaja, bukan data peribadi.
+    try { var a = new Uint8Array(8); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+    catch (e) { return ''; }
+  })();
+
+  function kadPostmortem() {
+    return h('section', { 'class': 'kad info-sesi' }, [
+      h('div', { 'class': 'label', text: 'Postmortem AJK' }),
+      h('div', { 'class': 'program', text: S.cfg.program || '' }),
+      S.cfg.tutup ? h('div', { 'class': 'masa', text: 'Dibuka sehingga ' + S.cfg.tutup }) : null
+    ]);
+  }
+
+  function skrinTutupPm() {
+    setSubjudul('Postmortem AJK');
+    papar(h('section', { 'class': 'kad tengah' }, [
+      ikon('amaran', 'ralat'),
+      h('h1', { text: 'Borang tidak dapat dibuka' }),
+      h('p', { 'class': 'redup', text: 'Borang ini telah ditutup atau pautan tidak sah.' })
+    ]));
+  }
+
+  function mulaPostmortem() {
+    setSubjudul('Postmortem AJK');
+    skrinPostmortem();
+  }
+
+  /** Textarea + kiraan aksara. */
+  function kotakTeks(id, maks, baris, label) {
+    var ta = h('textarea', { attrs: { id: id, maxlength: String(maks), rows: String(baris || 3), 'aria-label': label || null } });
+    var kira = h('div', { 'class': 'kiraan', text: '0 / ' + maks, attrs: { 'aria-hidden': 'true' } });
+    ta.addEventListener('input', function () { kira.textContent = ta.value.length + ' / ' + maks; });
+    ta._kira = kira;
+    return ta;
+  }
+
+  function skrinPostmortem() {
+    var cfg = S.cfg, had = cfg.had || {}, pil = cfg.pilihan || {};
+    var maksDapatan = had.dapatan || 10;
+    var uid = 0;
+    var kotak = kotakRalat();
+    var form = h('form', { attrs: { novalidate: true } });
+
+    form.appendChild(h('p', { 'class': 'notis-pm', text: 'Tulis apa yang anda lihat sendiri. PIC program akan menyemak setiap dapatan. Nama anda dipaparkan kepada PIC program sahaja.' }));
+
+    var inNama = h('input', { attrs: { type: 'text', id: 'pm_nama', maxlength: String(had.nama || 100), autocomplete: 'name' } });
+    var wNama = medan('Nama', inNama, { wajib: true, mesej: 'Sila isi nama anda.' });
+    var selPeranan = pilihanSelect('pm_peranan', pil.peranan || []);
+    var wPeranan = medan('Peranan AJK', selPeranan, { wajib: true, mesej: 'Sila pilih peranan anda.' });
+    inNama.addEventListener('input', function () { if (inNama.value.trim()) tandaSalah(wNama, false); });
+    selPeranan.addEventListener('change', function () { if (selPeranan.value) tandaSalah(wPeranan, false); });
+
+    var taBaik = kotakTeks('pm_baik', had.baik || 1000, 3);
+    var wBaik = medan('Apa yang berjalan baik', taBaik, { pilihan: true });
+    wBaik.insertBefore(taBaik._kira, taBaik.nextSibling);
+
+    // --- Dapatan ---
+    var senarai = h('div', { 'class': 'senarai-anak' });
+    var btnTambah = butang('Tambah dapatan', { kelas: 'btn-garis btn-tambah' });
+    btnTambah.insertBefore(h('span', { 'class': 'tanda-tambah', text: '+', attrs: { 'aria-hidden': 'true' } }), btnTambah.firstChild);
+    var notaHad = h('p', { 'class': 'bantuan nota-had', text: 'Maksimum ' + maksDapatan + ' dapatan bagi setiap hantaran.' });
+
+    function kadDapatan() {
+      uid++;
+      var id = 'pmd' + uid;
+      var selKat = pilihanSelect(id + '_kat', pil.kategori || []);
+      var wKat = medan('Kategori', selKat, { wajib: true, mesej: 'Sila pilih kategori.' });
+      var taBerlaku = kotakTeks(id + '_berlaku', had.berlaku || 1000, 3);
+      var wBerlaku = medan('Apa yang berlaku?', taBerlaku, { wajib: true, bantuan: 'Fakta yang dilihat: bila, di mana, berapa ramai terkesan.', mesej: 'Sila terangkan apa yang berlaku.' });
+      wBerlaku.insertBefore(taBerlaku._kira, taBerlaku.nextSibling);
+      var seg = h('div', { 'class': 'segmen segmen-kecil', attrs: { role: 'radiogroup', 'aria-labelledby': id + '_kesan_lbl' } });
+      (pil.kesan || []).forEach(function (k) {
+        var r = h('input', { attrs: { type: 'radio', name: id + '_kesan', value: k.kod } });
+        r.addEventListener('change', function () { tandaSalah(wKesan, false); });
+        seg.appendChild(h('label', { 'class': 'pil' }, [r, h('span', { text: k.label })]));
+      });
+      var wKesan = h('div', { 'class': 'medan' }, [
+        h('div', { 'class': 'tajuk-medan', attrs: { id: id + '_kesan_lbl' } }, ['Kesan kepada program', h('span', { 'class': 'wajib', text: '*', attrs: { 'aria-hidden': 'true' } })]),
+        seg, h('div', { 'class': 'mesej-medan', text: 'Sila pilih kesan.' })
+      ]);
+      var taPunca = kotakTeks(id + '_punca', had.punca || 1000, 3);
+      var wPunca = medan('Kenapa ia berlaku? (pandangan anda)', taPunca, { pilihan: true });
+      wPunca.insertBefore(taPunca._kira, taPunca.nextSibling);
+      var taCad = kotakTeks(id + '_cadangan', had.cadangan || 500, 2);
+      var wCad = medan('Cadangan', taCad, { pilihan: true });
+      wCad.insertBefore(taCad._kira, taCad.nextSibling);
+      selKat.addEventListener('change', function () { if (selKat.value) tandaSalah(wKat, false); });
+      taBerlaku.addEventListener('input', function () { if (taBerlaku.value.trim()) tandaSalah(wBerlaku, false); });
+
+      var no = h('span', { 'class': 'baris-anak-no' });
+      var buang = h('button', { 'class': 'btn-buang', text: 'Buang', attrs: { type: 'button' } });
+      var kad = h('div', { 'class': 'baris-anak baris-dapatan' }, [
+        h('div', { 'class': 'baris-anak-kepala' }, [no, buang]), wKat, wBerlaku, wKesan, wPunca, wCad
+      ]);
+      buang.addEventListener('click', function () {
+        var semua = Array.prototype.slice.call(senarai.children);
+        var i = semua.indexOf(kad);
+        senarai.removeChild(kad);
+        kemas();
+        var lain = senarai.children[Math.max(0, i - 1)];
+        (lain ? lain.querySelector('select') : btnTambah).focus();
+      });
+      kad._ambil = function () {
+        var kesan = kad.querySelector('input[name="' + id + '_kesan"]:checked');
+        return { kategori: selKat.value, berlaku: taBerlaku.value.trim(), kesan: kesan ? kesan.value : '',
+          punca_ajk: taPunca.value.trim(), cadangan: taCad.value.trim() };
+      };
+      kad._semak = function () {
+        var d = kad._ambil();
+        tandaSalah(wKat, !d.kategori); tandaSalah(wBerlaku, !d.berlaku); tandaSalah(wKesan, !d.kesan);
+        return !d.kategori ? wKat : (!d.berlaku ? wBerlaku : (!d.kesan ? wKesan : null));
+      };
+      kad._label = no; kad._buang = buang;
+      return kad;
+    }
+
+    function kemas() {
+      var semua = senarai.children;
+      for (var i = 0; i < semua.length; i++) {
+        semua[i]._label.textContent = 'Dapatan ' + (i + 1);
+        semua[i]._buang.setAttribute('aria-label', 'Buang Dapatan ' + (i + 1));
+      }
+      btnTambah.disabled = semua.length >= maksDapatan;
+      notaHad.style.display = semua.length >= maksDapatan ? '' : 'none';
+    }
+    btnTambah.addEventListener('click', function () {
+      if (senarai.children.length >= maksDapatan) return;
+      senarai.appendChild(kadDapatan());
+      kemas();
+      senarai.lastChild.querySelector('select').focus();
+    });
+    senarai.appendChild(kadDapatan());
+    kemas();
+
+    var wDapatan = h('div', { 'class': 'medan' }, [
+      h('div', { 'class': 'tajuk-medan', text: 'Dapatan' }),
+      h('div', { 'class': 'bantuan', text: 'Perkara yang tidak berjalan seperti dirancang. Satu dapatan bagi setiap perkara.' }),
+      senarai, btnTambah, notaHad
+    ]);
+
+    var btn = butang('Hantar postmortem', { type: 'submit' });
+    [wNama, wPeranan, wBaik, wDapatan, perangkap(), kotak, btn].forEach(function (x) { form.appendChild(x); });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      sorokRalat(kotak);
+      var pertama = null;
+      var nama = inNama.value.replace(/\s+/g, ' ').trim();
+      tandaSalah(wNama, !nama); if (!nama) pertama = pertama || wNama;
+      tandaSalah(wPeranan, !selPeranan.value); if (!selPeranan.value) pertama = pertama || wPeranan;
+      var dapatan = [];
+      Array.prototype.forEach.call(senarai.children, function (kad) {
+        var d = kad._ambil();
+        var kosong = !d.kategori && !d.berlaku && !d.kesan && !d.punca_ajk && !d.cadangan;
+        if (kosong) {   // kad kosong sepenuhnya diabaikan (bukan ralat)
+          Array.prototype.forEach.call(kad.querySelectorAll('.medan.salah'), function (m) { m.classList.remove('salah'); });
+          return;
+        }
+        var w = kad._semak();
+        if (w) pertama = pertama || w;
+        dapatan.push(d);
+      });
+      var baik = taBaik.value.trim();
+      if (pertama) {
+        tunjukRalat(kotak, 'Masih ada medan wajib yang belum diisi.');
+        pertama.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (!dapatan.length && !baik) {
+        tunjukRalat(kotak, 'Isi sekurang-kurangnya satu dapatan atau "Apa yang berjalan baik".');
+        return;
+      }
+      sibuk(btn, true);
+      panggil('apiPostmortemHantar', { k: S.k, pelayar: PELAYAR_PM, nama: nama, peranan_ajk: selPeranan.value,
+        baik: baik, dapatan: dapatan, laman: nilaiPerangkap() }).then(function (res) {
+        sibuk(btn, false);
+        if (res.status !== 'ok') {
+          if (res.code === 'TIDAK_SAH') return skrinTutupPm();
+          return tunjukRalat(kotak, res.message || 'Maaf, berlaku ralat. Sila cuba semula.');
+        }
+        skrinPostmortemSelesai();
+      });
+    });
+
+    papar(kadPostmortem(), h('section', { 'class': 'kad' }, [form]));
+  }
+
+  function skrinPostmortemSelesai() {
+    var baru = butang('Isi input lain', { kelas: 'btn-garis', klik: function () { skrinPostmortem(); } });
+    papar(kadPostmortem(), h('section', { 'class': 'kad tengah' }, [
+      ikon('betul'),
+      h('h1', { text: 'Terima kasih. Input anda telah diterima.' }),
+      h('p', { 'class': 'redup', text: 'PIC program akan menyemak input ini.' }),
+      h('div', { 'class': 'aksi-pm' }, [baru])
+    ]));
+  }
+
   /**
    * v1.16.0: pautan dalam emel siaran → rekod klik di pelayan → bawa ke URL sasaran.
    * URL HANYA daripada pelayan (EMEL_SIARAN.pautan[n]); parameter lain dalam alamat tidak dibaca.
@@ -2097,15 +2308,17 @@
       S.s = String(p.s || '');
       S.p = String(p.p || '');   // v1.12.0: token pautan peribadi (memori sahaja)
       if (S.t === 'klik') return mulaKlik(String(p.n || ''));   // v1.16.0
-      if (['daftar', 'pradaftar', 'checkin', 'maklumbalas', 'hadir'].indexOf(S.t) === -1) return skrinRalat();
+      if (['daftar', 'pradaftar', 'checkin', 'maklumbalas', 'hadir', 'postmortem'].indexOf(S.t) === -1) return skrinRalat();
+      if (S.t === 'postmortem' && !/^[0-9a-f]{64}$/i.test(S.k)) return skrinTutupPm();   // v1.17.0
 
       panggil('apiMula', { t: S.t, k: S.k, s: S.s, p: S.p }).then(function (res) {
-        if (res.status !== 'ok') return skrinRalat(res.message);
+        if (res.status !== 'ok') return S.t === 'postmortem' ? skrinTutupPm() : skrinRalat(res.message);
         S.cfg = res.data;
         if (S.t === 'daftar') return mulaDaftar();
         if (S.t === 'pradaftar') return mulaPradaftar();
         if (S.t === 'checkin') return mulaCheckin();
         if (S.t === 'hadir') return mulaHadir();
+        if (S.t === 'postmortem') return mulaPostmortem();
         mulaMaklumBalas();
       });
     });
