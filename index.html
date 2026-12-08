@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KiALfnu8sRqN7uOlzAf5yODUJOCsOwPqH+6YoVreIu8=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ufMF8e8mG8A4LZEPEGkJhNyUvKl+Vc2RqzokOy9uxdk=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
   <!-- URL /exec projek "JPM Borang Awam". Tukar baris ini sahaja jika URL berubah. -->
   <meta name="borang-api" content="https://script.google.com/macros/s/AKfycbyZnzBhV8A7aLm5PQbEdfagiO1tefhZv9xHKfaUWyHwo3fmR8RZpLeNclHUHorpS6ue-A/exec">
   <title>IKRAM — Borang Awam</title>
@@ -2125,18 +2125,18 @@
     // v1.17.2: borang tanpa nama — tiada medan Nama / Peranan AJK
     form.appendChild(h('p', { 'class': 'notis-pm' }, [
       'Borang ini ', h('strong', { text: 'tanpa nama' }), '. Tulis apa yang anda lihat sendiri. Elakkan menulis nama individu; ',
-      'tulis fakta dan peranan, contohnya \u2018kaunter pendaftaran\u2019, bukan nama orang. PIC program akan menyemak setiap dapatan.'
+      'tulis fakta dan peranan, contohnya \u2018kaunter pendaftaran\u2019, bukan nama orang. PIC program akan menyemak setiap penambahbaikan.'
     ]));
 
     var taBaik = kotakTeks('pm_baik', had.baik || 1000, 3);
     var wBaik = medan('Apa yang berjalan baik', taBaik, { pilihan: true });
     wBaik.insertBefore(taBaik._kira, taBaik.nextSibling);
 
-    // --- Dapatan ---
+    // --- Penambahbaikan (v1.17.3: label 'Dapatan' ditukar; kod data kekal DAPATAN) ---
     var senarai = h('div', { 'class': 'senarai-anak' });
-    var btnTambah = butang('Tambah dapatan', { kelas: 'btn-garis btn-tambah' });
+    var btnTambah = butang('Tambah penambahbaikan', { kelas: 'btn-garis btn-tambah' });
     btnTambah.insertBefore(h('span', { 'class': 'tanda-tambah', text: '+', attrs: { 'aria-hidden': 'true' } }), btnTambah.firstChild);
-    var notaHad = h('p', { 'class': 'bantuan nota-had', text: 'Maksimum ' + maksDapatan + ' dapatan bagi setiap hantaran.' });
+    var notaHad = h('p', { 'class': 'bantuan nota-had', text: 'Maksimum ' + maksDapatan + ' penambahbaikan bagi setiap hantaran.' });
 
     function kadDapatan() {
       uid++;
@@ -2196,8 +2196,8 @@
     function kemas() {
       var semua = senarai.children;
       for (var i = 0; i < semua.length; i++) {
-        semua[i]._label.textContent = 'Dapatan ' + (i + 1);
-        semua[i]._buang.setAttribute('aria-label', 'Buang Dapatan ' + (i + 1));
+        semua[i]._label.textContent = 'Penambahbaikan ' + (i + 1);
+        semua[i]._buang.setAttribute('aria-label', 'Buang Penambahbaikan ' + (i + 1));
       }
       btnTambah.disabled = semua.length >= maksDapatan;
       notaHad.style.display = semua.length >= maksDapatan ? '' : 'none';
@@ -2212,8 +2212,8 @@
     kemas();
 
     var wDapatan = h('div', { 'class': 'medan' }, [
-      h('div', { 'class': 'tajuk-medan', text: 'Dapatan' }),
-      h('div', { 'class': 'bantuan', text: 'Perkara yang tidak berjalan seperti dirancang. Satu dapatan bagi setiap perkara.' }),
+      h('div', { 'class': 'tajuk-medan', text: 'Penambahbaikan' }),
+      h('div', { 'class': 'bantuan', text: 'Perkara yang tidak berjalan seperti dirancang dan perlu diperbaiki. Satu kad bagi setiap perkara.' }),
       senarai, btnTambah, notaHad
     ]);
 
@@ -2243,7 +2243,7 @@
         return;
       }
       if (!dapatan.length && !baik) {
-        tunjukRalat(kotak, 'Isi sekurang-kurangnya satu dapatan atau "Apa yang berjalan baik".');
+        tunjukRalat(kotak, 'Isi sekurang-kurangnya satu penambahbaikan atau "Apa yang berjalan baik".');
         return;
       }
       sibuk(btn, true);
